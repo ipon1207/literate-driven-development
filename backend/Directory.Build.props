@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 間接参照での利用を禁じ、使う相手がすべて依存関係図に現れるようにする -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,27 @@
+{
+  "name": "@lending/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "npm run clean && npm run csharp && npm run schema && npm run typescript && npm run storybook && node weave.ts",
+    "clean": "node -e \"for (const d of ['csharp', 'model', 'typescript', 'public/storybook']) fs.rmSync('.generated/' + d, { recursive: true, force: true })\"",
+    "csharp": "dotnet tool restore && dotnet docfx metadata docfx.json",
+    "schema": "dotnet run schema.cs -- .generated/model/schema.json",
+    "typescript": "typedoc",
+    "storybook": "storybook build -c ../frontend/.storybook -o .generated/public/storybook --disable-telemetry",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@mermaid-js/layout-elk": "^0.2.3",
+    "@scalar/api-reference": "^1.88.1",
+    "mermaid": "^11.17.2",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typedoc-vitepress-theme": "^1.1.4",
+    "typescript": "5.9",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.47",
+    "yaml": "^2.9.1"
+  }
+}

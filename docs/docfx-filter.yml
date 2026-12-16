@@ -1,0 +1,4 @@
+apiRules:
+  # 自動生成されたマイグレーションは、読むための説明を持たない
+  - exclude:
+      uidRegex: ^Lending\.Infrastructure\.Migrations

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "画面のロジック",
+  "entryPoints": [
+    "../frontend/src/lending/index.ts",
+    "../frontend/src/api/client.ts"
+  ],
+  "tsconfig": "../frontend/tsconfig.json",
+  "plugin": [
+    "typedoc-plugin-markdown",
+    "typedoc-vitepress-theme"
+  ],
+  "docsRoot": ".generated",
+  "out": ".generated/typescript",
+  "readme": "none",
+  "lang": "ja",
+  "disableSources": true,
+  "excludeExternals": true,
+  "hidePageHeader": true,
+  "hideBreadcrumbs": true,
+  "parametersFormat": "table",
+  "propertyMembersFormat": "table",
+  "validation": {
+    "notDocumented": true,
+    "invalidLink": true,
+    "notExported": true
+  },
+  "requiredToBeDocumented": [
+    "Function",
+    "Class",
+    "Interface",
+    "TypeAlias",
+    "Variable",
+    "Enum"
+  ],
+  "treatWarningsAsErrors": true,
+  "treatValidationWarningsAsErrors": true,
+  "jsDocCompatibility": {
+    "exampleTag": false
+  },
+  "sidebar": {
+    "collapsed": false
+  }
+}

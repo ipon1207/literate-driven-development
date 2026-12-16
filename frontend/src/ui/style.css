@@ -1,0 +1,89 @@
+:root {
+  font-family: system-ui, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  color: #1f2933;
+  background: #f6f7f9;
+}
+
+main {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1.5rem;
+}
+
+button {
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #b8c2cc;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+button.primary {
+  color: #fff;
+  background: #0f6b5c;
+  border-color: #0f6b5c;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+[role='alert'] {
+  color: #a3201d;
+}
+
+.loan-card {
+  max-width: 28rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #dde2e7;
+  border-radius: 0.6rem;
+}
+
+.loan-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.loan-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.loan-card footer {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.badge {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  border-radius: 1rem;
+}
+
+.badge--active {
+  color: #0b5347;
+  background: #d8f0ea;
+}
+
+.badge--overdue {
+  color: #8c1916;
+  background: #fde2e0;
+}
+
+.badge--returned {
+  color: #52606d;
+  background: #e8ebee;
+}

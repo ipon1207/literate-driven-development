@@ -1,0 +1,19 @@
+# 開発用の DB。手元からだけ接続できる
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: lending
+      POSTGRES_USER: lending
+      POSTGRES_PASSWORD: lending-dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lending"]
+      interval: 1s
+      retries: 30
+
+volumes:
+  db:

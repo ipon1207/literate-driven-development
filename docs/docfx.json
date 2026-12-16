@@ -1,0 +1,17 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../backend/src",
+          "files": ["*/*.csproj"]
+        }
+      ],
+      "output": ".generated/csharp",
+      "filter": "docfx-filter.yml",
+      "outputFormat": "markdown",
+      "namespaceLayout": "flattened",
+      "memberLayout": "samePage"
+    }
+  ]
+}

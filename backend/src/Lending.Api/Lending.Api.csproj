@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- ビルド時に OpenAPI を書き出し、Scalar と TypeScript の型の入力にする -->
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../../docs/.generated/public/openapi</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name lending</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.5.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lending.Domain/Lending.Domain.csproj" />
+    <ProjectReference Include="../Lending.Infrastructure/Lending.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

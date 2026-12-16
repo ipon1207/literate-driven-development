@@ -1,0 +1,17 @@
+{
+  "name": "literate-driven-development",
+  "private": true,
+  "type": "module",
+  "workspaces": ["frontend", "docs"],
+  "scripts": {
+    "db": "docker compose up -d --wait && dotnet tool restore && ConnectionStrings__Lending='Host=localhost;Database=lending;Username=lending;Password=lending-dev' dotnet ef database update -p backend/src/Lending.Infrastructure -s backend/src/Lending.Infrastructure",
+    "api": "dotnet run --project backend/src/Lending.Api",
+    "web": "npm run dev -w frontend",
+    "storybook": "npm run storybook -w frontend",
+    "test": "dotnet test backend/Lending.slnx && npm test -w frontend",
+    "gen:api": "dotnet build backend/src/Lending.Api --no-incremental && npm run gen:api -w frontend",
+    "docs:generate": "npm run gen:api && npm run generate -w docs",
+    "docs:build": "npm run docs:generate && npm run build -w docs",
+    "docs:preview": "npm run preview -w docs"
+  }
+}
