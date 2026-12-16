@@ -4,4 +4,5 @@
   <Project Path="src/Lending.Api/Lending.Api.csproj" />
   <Project Path="tests/Lending.Domain.Tests/Lending.Domain.Tests.csproj" />
   <Project Path="tests/Lending.Infrastructure.Tests/Lending.Infrastructure.Tests.csproj" />
+  <Project Path="tests/Lending.Stories/Lending.Stories.csproj" />
 </Solution>

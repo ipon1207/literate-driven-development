@@ -102,22 +102,28 @@ public sealed class Loan
     /// </exception>
     public void Extend(DateOnly today)
     {
-        switch (StatusOn(today))
+        if (ReasonNotToExtend(today) is { } reason)
         {
-            case LoanStatus.Returned:
-                throw new LoanRuleException("返却済みの貸出は延長できません。");
-            case LoanStatus.Overdue:
-                throw new LoanRuleException("期限を過ぎた貸出は延長できません。先に返却してください。");
-        }
-
-        if (ExtensionCount >= LoanPolicy.MaxExtensions)
-        {
-            throw new LoanRuleException($"延長できるのは{LoanPolicy.MaxExtensions}回までです。");
+            throw new LoanRuleException(reason);
         }
 
         DueOn = DueOn.AddDays(LoanPolicy.ExtensionDays);
         ExtensionCount++;
     }
+
+    /// <summary>指定した日付に延長できるかどうかを答える。</summary>
+    /// <param name="today">基準にする日付。</param>
+    /// <returns><see cref="Extend"/> が受け付けるなら <see langword="true"/>。</returns>
+    public bool CanExtendOn(DateOnly today) => ReasonNotToExtend(today) is null;
+
+    // 可否の表示と実際の拒否が食い違わないよう、条件はここだけに書く。
+    private string? ReasonNotToExtend(DateOnly today) => StatusOn(today) switch
+    {
+        LoanStatus.Returned => "返却済みの貸出は延長できません。",
+        LoanStatus.Overdue => "期限を過ぎた貸出は延長できません。先に返却してください。",
+        _ when ExtensionCount >= LoanPolicy.MaxExtensions => $"延長できるのは{LoanPolicy.MaxExtensions}回までです。",
+        _ => null,
+    };
 
     /// <summary>備品を返す。</summary>
     /// <remarks>期限切れでも受け付ける。返却を断ると、備品が戻らなくなるため。</remarks>

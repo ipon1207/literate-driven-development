@@ -39,9 +39,11 @@ public sealed class LoanConfiguration : IEntityTypeConfiguration<Loan>
             .OnDelete(DeleteBehavior.Restrict)
             .HasAnnotation(ErDiagram.VerbAnnotation, "貸し出される");
 
+        #region OneOpenLoan
         builder.HasIndex(loan => loan.EquipmentId)
             .IsUnique()
             .HasFilter("returned_on IS NULL")
             .HasDatabaseName(OneOpenLoanPerEquipment);
+        #endregion
     }
 }

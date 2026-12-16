@@ -37,7 +37,9 @@ public class LoanTests
     public void 延長は上限回数まで()
     {
         var loan = Loan.Borrow(Projector, "佐藤", Today);
+        Assert.True(loan.CanExtendOn(Today));
         loan.Extend(Today);
+        Assert.False(loan.CanExtendOn(Today));
         Assert.Throws<LoanRuleException>(() => loan.Extend(Today));
     }
 

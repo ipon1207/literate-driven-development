@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 
-/** 生成されたサイドバーを読む。未生成なら、次にすることを伝えて止める。 */
+/** 生成されたページの一覧を読む。未生成なら、次にすることを伝えて止める。 */
 function sidebar(path: string) {
   const file = fileURLToPath(new URL(`../.generated/${path}`, import.meta.url))
   if (!existsSync(file)) throw new Error(`${path} がありません。先に npm run docs:generate を実行してください。`)
@@ -29,6 +29,7 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
+      { text: '読み物', items: sidebar('stories/index.json') },
       { text: '全体の構造', link: '/architecture' },
       { text: '業務ルール', link: '/csharp/Lending.Domain', activeMatch: '/csharp/' },
       { text: 'データベース', link: '/database' },

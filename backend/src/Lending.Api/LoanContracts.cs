@@ -41,17 +41,13 @@ public sealed record LoanResponse
     /// <remarks>延長の条件を画面側に書き写さずに済むよう、サーバーで判定して渡す。</remarks>
     public required bool CanExtend { get; init; }
 
-    internal static LoanResponse From(Loan loan, DateOnly today)
+    internal static LoanResponse From(Loan loan, DateOnly today) => new()
     {
-        var status = loan.StatusOn(today);
-        return new LoanResponse
-        {
-            Id = loan.Id,
-            EquipmentName = loan.Equipment.Name,
-            Borrower = loan.Borrower,
-            DueOn = loan.DueOn,
-            Status = status,
-            CanExtend = status == LoanStatus.Active && loan.ExtensionCount < LoanPolicy.MaxExtensions,
-        };
-    }
+        Id = loan.Id,
+        EquipmentName = loan.Equipment.Name,
+        Borrower = loan.Borrower,
+        DueOn = loan.DueOn,
+        Status = loan.StatusOn(today),
+        CanExtend = loan.CanExtendOn(today),
+    };
 }

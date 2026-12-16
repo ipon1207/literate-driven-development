@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "generate": "npm run clean && npm run csharp && npm run schema && npm run typescript && npm run storybook && node weave.ts",
-    "clean": "node -e \"for (const d of ['csharp', 'model', 'typescript', 'public/storybook']) fs.rmSync('.generated/' + d, { recursive: true, force: true })\"",
+    "clean": "node -e \"for (const d of ['csharp', 'model', 'typescript', 'stories', 'public/storybook']) fs.rmSync('.generated/' + d, { recursive: true, force: true })\"",
     "csharp": "dotnet tool restore && dotnet docfx metadata docfx.json",
     "schema": "dotnet run schema.cs -- .generated/model/schema.json",
     "typescript": "typedoc",

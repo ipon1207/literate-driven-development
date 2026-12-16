@@ -6,12 +6,14 @@
  */
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { parse } from 'yaml'
 
 const generated = join(import.meta.dirname, '.generated')
 const csharp = join(generated, 'csharp')
 const backend = join(import.meta.dirname, '../backend/src')
+const frontend = join(import.meta.dirname, '../frontend/src')
+const stories = join(import.meta.dirname, '../backend/tests/Lending.Stories')
 
 interface TocItem {
   name: string
@@ -45,6 +47,7 @@ const pages = await listCSharpPages()
 await weaveCSharp()
 await weaveArchitecture()
 await weaveDatabase()
+await weaveStories()
 await weaveScalar()
 await weavePortal()
 
@@ -124,9 +127,9 @@ function fixMarkup(text: string) {
 }
 
 /** `Lending.Domain.Loan.StatusOn(System.DateOnly)` のような識別子を、ページ内の位置へのリンクにする。 */
-function linkTo(uid: string, base = './') {
+function linkTo(uid: string, base = './', text?: string) {
   const path = uid.replace(/\(.*$/, '')
-  const label = path.split('.').at(-1)
+  const label = text ?? path.split('.').at(-1)
   const anchor = uid.replace(/[^A-Za-z0-9]/g, '_')
   const owner = path.slice(0, path.lastIndexOf('.'))
   if (pages.has(`${path}.md`)) return `<a href="${base}${path}.html">${label}</a>`
@@ -160,6 +163,9 @@ function findComment(id: string, tag?: 'summary' | 'remarks') {
 
 function renderComment(body: string, base?: string) {
   return body
+    .replace(/<code class="lang-mermaid">([\s\S]*?)<\/code>/g, (_, code: string) =>
+      mermaid([unescapeHtml(code).trim()]),
+    )
     .replace(/<see cref="\w:([^"]+)"\s*\/>/g, (_, uid: string) => linkTo(uid, base))
     .replace(/<see langword="([^"]+)"\s*\/>/g, '`$1`')
     .replace(/<\/?c>/g, '`')
@@ -297,6 +303,133 @@ function writePage(name: string, title: string, sections: string[]) {
   return writeFile(join(generated, `${name}.md`), [`# ${title}`, ...sections].join('\n\n') + '\n')
 }
 
+/** テストとして書かれた読み物を、ページにする。 */
+async function weaveStories() {
+  await mkdir(join(generated, 'stories'), { recursive: true })
+  const sources = await listSources()
+  const index: { text: string; link: string }[] = []
+  for (const file of (await readdir(stories)).filter((name) => name.endsWith('Story.cs')).sort()) {
+    const source = await readFile(join(stories, file), 'utf8')
+    const title = source.match(/<summary>(.+?)<\/summary>/)?.[1]
+    if (!title) throw new Error(`${file} に題名（summary）がありません。`)
+    const name = file
+      .replace('Story.cs', '')
+      .replace(/(?<!^)([A-Z])/g, '-$1')
+      .toLowerCase()
+    await writePage(`stories/${name}`, title, await tellStory(findRegion(source, 'Story', file), sources))
+    index.push({ text: title, link: `/stories/${name}` })
+  }
+  await writeFile(join(generated, 'stories/index.json'), JSON.stringify(index, null, 2))
+}
+
+/** 行コメントを本文に、残りをコードブロックにする。 */
+async function tellStory(story: string, sources: string[]) {
+  const blocks: { prose: boolean; lines: string[] }[] = []
+  for (const line of story.split('\n')) {
+    const comment = line.match(/^\/\/ ?(.*)$/)
+    const last = blocks.at(-1)
+    if (!comment && !line.trim() && last?.prose) {
+      last.lines.push('')
+    } else if (last?.prose === !!comment) {
+      last.lines.push(comment?.[1] ?? line)
+    } else {
+      blocks.push({ prose: !!comment, lines: [comment?.[1] ?? line] })
+    }
+  }
+  const sections = blocks.map(async ({ prose, lines }) => {
+    if (!prose) return `\`\`\`csharp\n${lines.join('\n').trim()}\n\`\`\``
+    const told = lines.map(async (line) => {
+      const [, directive, target = ''] = line.match(/^(引用|理由): (.+)$/) ?? []
+      if (directive === '引用') return quoteCode(target, sources)
+      if (directive === '理由') return quoteReason(target)
+      return linkNames(line)
+    })
+    return (await Promise.all(told)).join('\n').trim()
+  })
+  return Promise.all(sections)
+}
+
+/** `Loan.cs#Extend` の形で指されたメソッドか region を、実装のファイルから抜き出す。 */
+async function quoteCode(target: string, sources: string[]) {
+  const [file = '', name = ''] = target.split('#')
+  const found = sources.filter((path) => basename(path) === file)
+  if (found.length !== 1) throw new Error(`引用元の ${file} が${found.length}件見つかりました。1件に決まる必要があります。`)
+  const source = await readFile(found[0]!, 'utf8')
+  const code = source.includes(`#region ${name}\n`)
+    ? findRegion(source, name, file)
+    : findMember(source, name, file)
+  const language = file.endsWith('.cs') ? 'csharp' : 'ts'
+  return `::: code-group\n\n\`\`\`${language} [${file}]\n${code}\n\`\`\`\n\n:::`
+}
+
+/** 実装に書かれた理由を、書き写さずに引用する。 */
+function quoteReason(name: string) {
+  const remarks = findComment(resolveName(name), 'remarks')
+  if (!remarks) throw new Error(`${name} に理由（remarks）がありません。`)
+  const body = renderComment(remarks, '../csharp/')
+  return `::: info ${name} に書かれた理由\n\n${body}\n\n:::`
+}
+
+/** 本文の `[[Loan.Extend]]` を、リファレンスへのリンクにする。 */
+async function linkNames(line: string) {
+  const typescript = join(generated, 'typescript')
+  const files = await readdir(typescript, { recursive: true })
+  return line.replace(/\[\[(.+?)\]\]/g, (_, name: string) => {
+    // 両方の言語にある名前は、原本である C# を指す
+    const page = files.find((file) => basename(file) === `${name}.md`)
+    if (page && !comments.includes(`.${name}">`)) return `[${name}](${encodeURI(`../typescript/${page}`)})`
+    return linkTo(resolveName(name).slice(2), '../csharp/', name)
+  })
+}
+
+/** `Loan.Extend` のような短い名前から、コンパイラの XML での正式な識別子を探す。 */
+function resolveName(name: string) {
+  const kind = name.includes('.') ? '[MPF]' : 'T'
+  const pattern = new RegExp(`<member name="(${kind}:(?:\\w+\\.)*${name.replaceAll('.', '\\.')}(?:\\([^"]*)?)">`, 'g')
+  const ids = [...comments.matchAll(pattern)].map((match) => match[1]!)
+  if (ids.length !== 1) throw new Error(`${name} に当たる説明が${ids.length}件見つかりました。1件に決まる必要があります。`)
+  return ids[0]!
+}
+
+/** 引用できる実装のファイルの一覧。 */
+async function listSources() {
+  const roots = [backend, frontend].map(async (root) =>
+    (await readdir(root, { recursive: true })).map((file) => join(root, file)),
+  )
+  return (await Promise.all(roots))
+    .flat()
+    .filter((path) => /\.(cs|tsx?)$/.test(path) && !/[\\/](bin|obj)[\\/]/.test(path))
+}
+
+function findRegion(source: string, name: string, file: string) {
+  const body = source.match(new RegExp(`#region ${name}\\n([\\s\\S]*?)\\n[ \\t]*#endregion`))?.[1]
+  if (!body) throw new Error(`${file} に #region ${name} がありません。`)
+  return dedent(body)
+}
+
+/** 宣言の行から、対応する閉じ括弧か文の終わりまでを取り出す。 */
+function findMember(source: string, name: string, file: string) {
+  const start = source.search(new RegExp(`^[ \\t]*(?:public|internal|private|export) [^\\n;=]*\\b${name}\\(`, 'm'))
+  if (start < 0) throw new Error(`${file} に ${name} がありません。`)
+  let depth = 0
+  let isExpression = false
+  for (let i = start; i < source.length; i++) {
+    const char = source[i]!
+    if ('({['.includes(char)) depth++
+    if (')}]'.includes(char)) depth--
+    if (depth > 0) continue
+    if (source.startsWith('=>', i)) isExpression = true
+    if (char === ';' || (char === '}' && !isExpression)) return dedent(source.slice(start, i + 1))
+  }
+  throw new Error(`${file} の ${name} の終わりが見つかりません。`)
+}
+
+function dedent(code: string) {
+  const lines = code.split('\n')
+  const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)))
+  return lines.map((line) => line.slice(indent)).join('\n')
+}
+
 /** Scalar を静的ファイルとして置き、API サーバーなしでも仕様を読めるようにする。 */
 async function weaveScalar() {
   const target = join(generated, 'public/scalar')
@@ -342,7 +475,10 @@ async function weavePortal() {
       name: '備品貸出',
       text: 'コードから読む仕様',
       tagline: 'すべての説明は、C# と TypeScript のコメントから生成しています。',
-      actions: [{ theme: 'brand', text: '業務ルールから読む', link: '/csharp/Lending.Domain' }],
+      actions: [
+        { theme: 'brand', text: '読み物から始める', link: '/stories/borrow-to-return' },
+        { theme: 'alt', text: '全体の構造を見る', link: '/architecture' },
+      ],
     },
     features: [
       { title: '全体の構造', details: '層の役割と、依存の向き', link: '/architecture' },
