@@ -1,0 +1,14 @@
+{
+  "stryker-config": {
+    "project": "Lending.Domain.csproj",
+    "reporters": [
+      "html",
+      "cleartext"
+    ],
+    "thresholds": {
+      "high": 95,
+      "low": 95,
+      "break": 95
+    }
+  }
+}

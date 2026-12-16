@@ -8,3 +8,10 @@ docs/.generated/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
 frontend/src/shared/api/schema.gen.ts
+
+# 通しテストの記録
+e2e/test-results/
+
+# ミューテーションテストの記録
+.mutation/
+.stryker-tmp/

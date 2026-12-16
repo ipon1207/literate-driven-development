@@ -9,7 +9,7 @@
     "model": "dotnet run model/schema.cs -- .generated/model/schema.json && dotnet run model/slices.cs -- ../backend/src .generated/model/slices.json",
     "typescript": "typedoc",
     "storybook": "storybook build -c ../frontend/.storybook -o .generated/public/storybook --disable-telemetry",
-    "build": "vitepress build",
+    "build": "vitepress build && node check-links.ts",
     "preview": "vitepress preview"
   },
   "devDependencies": {

@@ -9,6 +9,8 @@ internal static class Text
         return text.Length switch
         {
             0 => throw new RuleViolationException($"{label}を入力してください。"),
+            // 制御文字は見えず、NUL は PostgreSQL にも保存できない
+            _ when text.Any(char.IsControl) => throw new RuleViolationException($"{label}に使えない文字が含まれています。"),
             var length when length > maxLength =>
                 throw new RuleViolationException($"{label}は{maxLength}文字以内で入力してください。"),
             _ => text,

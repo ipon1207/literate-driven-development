@@ -12,34 +12,37 @@ import { QueryView } from '@/shared/ui'
  * 先頭で待っている人は借りに来ていて、ほかの人はこれから並ぶため。
  */
 export function EquipmentBoard() {
-  const members = useMembers().data ?? []
+  const members = useMembers()
   return (
-    <QueryView query={useEquipment()}>
-      {(equipment) =>
-        equipment.length === 0 ? (
-          <p>備品はまだありません。</p>
-        ) : (
-          equipment.map(({ id, name, categoryName, availability, waitingCount }) => (
-            <article className="card" key={id}>
-              <header>
-                <h3>{name}</h3>
-                <AvailabilityBadge availability={availability} />
-              </header>
-              <p>
-                {categoryName}
-                {waitingCount > 0 && `（${waitingCount}人が待っています）`}
-              </p>
-              <footer>
-                {(availability === 'Available' || availability === 'Held') && (
-                  <BorrowForm equipmentId={id} members={members} />
-                )}
-                {availability !== 'Available' && <ReserveForm equipmentId={id} members={members} />}
-                {(availability === 'Available' || availability === 'Held') && <StartRepairForm equipmentId={id} />}
-              </footer>
-            </article>
-          ))
-        )
-      }
-    </QueryView>
+    <>
+      {members.error && <p role="alert">利用者を読み込めません。{members.error.message}</p>}
+      <QueryView query={useEquipment()}>
+        {(equipment) =>
+          equipment.length === 0 ? (
+            <p>備品はまだありません。</p>
+          ) : (
+            equipment.map(({ id, name, categoryName, availability, waitingCount }) => (
+              <article className="card" key={id}>
+                <header>
+                  <h2>{name}</h2>
+                  <AvailabilityBadge availability={availability} />
+                </header>
+                <p>
+                  {categoryName}
+                  {waitingCount > 0 && `（${waitingCount}人が待っています）`}
+                </p>
+                <footer>
+                  {(availability === 'Available' || availability === 'Held') && (
+                    <BorrowForm equipmentId={id} members={members.data ?? []} />
+                  )}
+                  {availability !== 'Available' && <ReserveForm equipmentId={id} members={members.data ?? []} />}
+                  {(availability === 'Available' || availability === 'Held') && <StartRepairForm equipmentId={id} />}
+                </footer>
+              </article>
+            ))
+          )
+        }
+      </QueryView>
+    </>
   )
 }

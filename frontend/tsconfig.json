@@ -28,6 +28,7 @@
   "include": [
     "src",
     "scripts",
+    "tests",
     ".storybook",
     "vite.config.ts"
   ]

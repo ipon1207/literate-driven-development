@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
 import { WaitingList } from './WaitingList.tsx'
 
 const meta = {
@@ -19,3 +20,12 @@ export const Waiting: Story = {}
 
 /** 誰も待っていない。 */
 export const Empty: Story = { parameters: { queries: { reservation: [] } } }
+
+/** 操作すると、一覧から消える。 */
+export const Removed: Story = {
+  parameters: { api: { 'POST /reservations/1/cancellation': { status: 204 }, 'GET /reservations': { body: [] } } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: '予約を取り消す' }))
+    await expect(await canvas.findByText('待っている人はいません。')).toBeVisible()
+  },
+}

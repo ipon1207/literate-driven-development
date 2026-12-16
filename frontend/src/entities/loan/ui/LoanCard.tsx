@@ -23,7 +23,7 @@ export function LoanCard({ loan, today, actions }: LoanCardProps) {
   return (
     <article className="card">
       <header>
-        <h3>{loan.equipmentName}</h3>
+        <h2>{loan.equipmentName}</h2>
         <LoanStatusBadge status={loan.status} />
       </header>
       <p>{loan.memberName}</p>

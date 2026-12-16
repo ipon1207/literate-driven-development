@@ -7,7 +7,11 @@ import type { paths } from './schema.gen.ts'
  * 使える URL と入出力の型は C# から生成したもの。
  * URL は文字列のまま書く。どの画面がどの操作を使うかを、リファレンスの生成時に読み取るため。
  */
-export const http = createClient<paths>({ baseUrl: '/' })
+export const http = createClient<paths>({
+  baseUrl: globalThis.location?.origin,
+  // 呼び出すたびに探す。見本とテストで、通信を差し替えられるようにするため
+  fetch: (request) => globalThis.fetch(request),
+})
 
 /**
  * API が操作を受け付けなかったことを表す。
@@ -16,6 +20,8 @@ export const http = createClient<paths>({ baseUrl: '/' })
  * 画面ごとに言い換えると、断られた理由の説明がばらつくため。
  */
 export class ApiError extends Error {}
+
+const UNREACHABLE = '通信に失敗しました。時間をおいて試してください。'
 
 /**
  * 応答から中身を取り出す。失敗していれば理由を投げる。
@@ -27,8 +33,12 @@ export class ApiError extends Error {}
 export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
-  const { data, error, response } = await call
+  const { data, error, response } = await call.catch((cause: unknown) => {
+    // ブラウザの出す理由は英語で、利用者が次にすることも分からない
+    throw new ApiError(UNREACHABLE, { cause })
+  })
   if (response.ok) return data as T
-  const detail = (error as { detail?: string | null } | undefined)?.detail
-  throw new ApiError(detail ?? '通信に失敗しました。時間をおいて試してください。')
+  // 途中のサーバーが、約束と違う形のエラーを返すこともある
+  const detail = (error as { detail?: unknown } | undefined)?.detail
+  throw new ApiError(typeof detail === 'string' && detail.trim() ? detail : UNREACHABLE)
 }
