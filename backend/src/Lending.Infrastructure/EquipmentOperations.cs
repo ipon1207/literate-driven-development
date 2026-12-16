@@ -8,7 +8,7 @@ namespace Lending.Infrastructure;
 /// <summary>1つの備品に対する操作を、順番に処理する。</summary>
 public static class EquipmentOperations
 {
-    /// <summary>備品の行をロックしてから状況を調べ、変更を保存する。</summary>
+    /// <summary>備品の行をロックしてから状況を調べ、変更を保存する。備品が見つからなければ何もしない。</summary>
     /// <remarks>
     /// 調べてから保存するまでの間に、同じ備品が別の人に貸し出されたり、修理に出されたりしうる。
     /// 同じ備品への操作を1列に並べれば、調べた状況は保存が終わるまで変わらない。
@@ -17,8 +17,8 @@ public static class EquipmentOperations
     /// <param name="equipmentId">操作する備品の識別子。</param>
     /// <param name="change">備品と状況を受け取り、変更を加える処理。</param>
     /// <param name="cancellation">中断の通知。</param>
-    /// <returns>備品が見つからなければ <see langword="false"/>。</returns>
-    public static async Task<bool> ChangeEquipmentAsync(
+    /// <returns>変更の完了。</returns>
+    public static async Task ChangeEquipmentAsync(
         this LendingDbContext db,
         Guid equipmentId,
         Func<Equipment, EquipmentSituation, Task> change,
@@ -30,14 +30,13 @@ public static class EquipmentOperations
             .SingleOrDefaultAsync(cancellation);
         if (equipment is null)
         {
-            return false;
+            return;
         }
 
         var situations = await db.FindSituationsAsync(cancellation, equipmentId);
         await change(equipment, situations[equipmentId]);
         await db.SaveChangesAsync(cancellation);
         await transaction.CommitAsync(cancellation);
-        return true;
     }
 
     /// <summary>利用者の行をロックして読み込む。同じ人が同時に上限を超えて借りるのを防ぐために使う。</summary>

@@ -1,0 +1,42 @@
+# 製品のコードをわざと壊し、テストが気付くかを測る
+name: Mutation
+
+on:
+  pull_request:
+  schedule:
+    # 毎週月曜の朝（日本時間）
+    - cron: '0 21 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # API は本物の DB を使うので時間がかかる。プルリクエストでは速い2つだけにする
+        target: ${{ fromJSON(github.event_name == 'pull_request' && '["web", "domain"]' || '["web", "domain", "api"]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+      - run: npm run gen:api
+      - run: npm run test:mutation:${{ matrix.target }}
+      # 生き残った誤りの一覧を、ブラウザで見られる
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutation-${{ matrix.target }}
+          path: .mutation
+          include-hidden-files: true
+          if-no-files-found: ignore

@@ -1,7 +1,11 @@
+using System.Linq.Expressions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Lending.Domain.Loans;
+using Lending.Domain.Maintenance;
+using Lending.Domain.Reservations;
 using Lending.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -46,7 +50,7 @@ public sealed class LendingApp : IAsyncLifetime
         await _postgres.DisposeAsync();
     }
 
-    public void TodayIs(DateOnly date) => _clock.SetUtcNow(new DateTimeOffset(date, new TimeOnly(9, 0), TimeSpan.Zero));
+    public void TodayIs(DateOnly date) => _clock.AdjustTime(new DateTimeOffset(date, new TimeOnly(9, 0), TimeSpan.Zero));
 
     public async Task<T> Get<T>(string path) => (await _http.GetFromJsonAsync<T>(path, Json))!;
 
@@ -69,5 +73,20 @@ public sealed class LendingApp : IAsyncLifetime
         using var response = await _http.PostAsJsonAsync(path, body, Json);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ProblemDetails>(Json))!.Detail;
+    }
+
+    /// <summary>API の応答には識別子の組が載らないので、記録を DB から直接調べる。</summary>
+    public Task<List<Loan>> FindOpenLoans() => Find<Loan>(loan => loan.ReturnedOn == null);
+
+    public Task<List<Reservation>> FindWaiting() => Find<Reservation>(row => row.Status == ReservationStatus.Waiting);
+
+    public Task<List<Repair>> FindOpenRepairs() => Find<Repair>(repair => repair.CompletedOn == null);
+
+    private async Task<List<T>> Find<T>(Expression<Func<T, bool>> condition)
+        where T : class
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<LendingDbContext>();
+        return await db.Set<T>().AsNoTracking().Where(condition).ToListAsync();
     }
 }

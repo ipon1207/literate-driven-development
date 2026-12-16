@@ -1,0 +1,17 @@
+{
+  "stryker-config": {
+    "project": "Lending.Infrastructure.csproj",
+    "mutate": [
+      "**/EquipmentOperations.cs"
+    ],
+    "reporters": [
+      "html",
+      "cleartext"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 75
+    }
+  }
+}

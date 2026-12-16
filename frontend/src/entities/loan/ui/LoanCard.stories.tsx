@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
 import type { Loan } from '../model/loan.ts'
 import { LoanCard } from './LoanCard.tsx'
 
@@ -26,7 +27,11 @@ export const Active: Story = {}
 /** 期限を過ぎた貸出。何日過ぎたかを先に見せる。 */
 export const Overdue: Story = {
   args: { loan: { ...loan, status: 'Overdue', canExtend: false }, today: '2026-04-17' },
+  play: ({ canvas }) => expect(canvas.getByText('2日超過')).toBeVisible(),
 }
 
 /** 返却した後の姿。できる操作はもうない。 */
-export const Returned: Story = { args: { loan: { ...loan, status: 'Returned', canExtend: false } } }
+export const Returned: Story = {
+  args: { loan: { ...loan, status: 'Returned', canExtend: false } },
+  play: ({ canvas }) => expect(canvas.queryByRole('button')).toBeNull(),
+}

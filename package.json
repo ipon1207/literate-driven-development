@@ -2,16 +2,26 @@
   "name": "literate-driven-development",
   "private": true,
   "type": "module",
-  "workspaces": ["frontend", "docs"],
+  "workspaces": [
+    "frontend",
+    "docs",
+    "e2e"
+  ],
   "scripts": {
     "db": "docker compose up -d --wait && dotnet tool restore && ConnectionStrings__Lending='Host=localhost;Database=lending;Username=lending;Password=lending-dev' dotnet ef database update -p backend/src/Lending.Infrastructure -s backend/src/Lending.Infrastructure",
     "api": "dotnet run --project backend/src/Lending.Api",
     "web": "npm run dev -w frontend",
     "storybook": "npm run storybook -w frontend",
     "test": "dotnet test backend/Lending.slnx && npm test -w frontend",
+    "test:e2e": "npm test -w e2e",
+    "test:mutation": "npm run test:mutation:web && npm run test:mutation:domain",
+    "test:mutation:web": "npm run test:mutation -w frontend",
+    "test:mutation:domain": "dotnet tool restore && cd backend/tests/Lending.Domain.Tests && dotnet stryker -O ../../../.mutation/domain",
+    "test:mutation:api": "dotnet tool restore && cd backend/tests/Lending.Api.Tests && dotnet stryker -O ../../../.mutation/api && dotnet stryker -f stryker-config.infrastructure.json -O ../../../.mutation/infrastructure",
     "gen:api": "dotnet build backend/src/Lending.Api --no-incremental && npm run gen:api -w frontend",
     "docs:generate": "npm run gen:api && npm run generate -w docs",
     "docs:build": "npm run docs:generate && npm run build -w docs",
+    "docs:test": "npm run test:docs -w e2e",
     "docs:preview": "npm run preview -w docs"
   }
 }

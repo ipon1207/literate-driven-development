@@ -1,0 +1,17 @@
+{
+  "stryker-config": {
+    "project": "Lending.Api.csproj",
+    "mutate": [
+      "!**/Program.cs"
+    ],
+    "reporters": [
+      "html",
+      "cleartext"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 75
+    }
+  }
+}

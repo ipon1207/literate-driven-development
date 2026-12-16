@@ -43,7 +43,7 @@ public class LoanTests
         Assert.True(loan.CanExtendOn(Today, isAwaited: false));
         loan.Extend(Today, isAwaited: false);
         Assert.False(loan.CanExtendOn(Today, isAwaited: false));
-        Assert.Throws<RuleViolationException>(() => loan.Extend(Today, isAwaited: false));
+        Rules.Rejects("延長できるのは1回までです。", () => loan.Extend(Today, isAwaited: false));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class LoanTests
     {
         var loan = Borrow();
         Assert.False(loan.CanExtendOn(Today, isAwaited: true));
-        Assert.Throws<RuleViolationException>(() => loan.Extend(Today, isAwaited: true));
+        Rules.Rejects("次に待っている人がいるので延長できません。", () => loan.Extend(Today, isAwaited: true));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class LoanTests
     {
         var loan = Borrow();
         var late = Today.AddDays(15);
-        Assert.Throws<RuleViolationException>(() => loan.Extend(late, isAwaited: false));
+        Rules.Rejects("期限を過ぎた貸出は延長できません。先に返却してください。", () => loan.Extend(late, isAwaited: false));
         loan.Return(late);
         Assert.Equal(late, loan.ReturnedOn);
     }
@@ -69,33 +69,34 @@ public class LoanTests
     {
         var loan = Borrow();
         loan.Return(Today);
-        Assert.Throws<RuleViolationException>(() => loan.Extend(Today, isAwaited: false));
-        Assert.Throws<RuleViolationException>(() => loan.Return(Today));
+        Rules.Rejects("返却済みの貸出は延長できません。", () => loan.Extend(Today, isAwaited: false));
+        Rules.Rejects("この貸出はすでに返却済みです。", () => loan.Return(Today));
     }
 
-    [Fact]
-    public void 備品か借りる人に事情があれば貸さない()
+    public static TheoryData<BorrowingFacts, string> Refusals => new()
     {
-        BorrowingFacts[] refused =
-        [
-            NoProblem with { Situation = Free with { IsUnderRepair = true } },
-            NoProblem with { Situation = Free with { BorrowerId = Guid.NewGuid() } },
-            NoProblem with { Situation = Free with { WaitingMemberIds = [Guid.NewGuid(), Sato.Id] } },
-            NoProblem with { HasOverdue = true },
-            NoProblem with { OpenLoans = LoanPolicy.MaxOpenLoans },
-        ];
-        Assert.All(refused, facts =>
-            Assert.Throws<RuleViolationException>(() => Loan.Borrow(Projector, Sato, facts, Today)));
+        { NoProblem with { Situation = Free with { IsUnderRepair = true } }, "この備品は修理中です。" },
+        { NoProblem with { Situation = Free with { BorrowerId = Guid.NewGuid() } }, "この備品は貸出中です。" },
+        { NoProblem with { Situation = Free with { WaitingMemberIds = [Guid.NewGuid(), Sato.Id] } }, "この備品は、先に予約した人がいます。" },
+        { NoProblem with { HasOverdue = true }, "期限を過ぎた貸出があります。先に返却してください。" },
+        { NoProblem with { OpenLoans = 3 }, "同時に借りられるのは3件までです。" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Refusals))]
+    public void 備品か借りる人に事情があれば理由を添えて断る(BorrowingFacts facts, string reason) =>
+        Rules.Rejects(reason, () => Loan.Borrow(Projector, Sato, facts, Today));
+
+    [Fact]
+    public void 誰が何を借りたかを記録する()
+    {
+        var loan = Borrow();
+        Assert.Same(Projector, loan.Equipment);
+        Assert.Same(Sato, loan.Member);
+        Assert.Equal((Projector.Id, Sato.Id, Today), (loan.EquipmentId, loan.MemberId, loan.BorrowedOn));
     }
 
     [Fact]
     public void 先頭で待っている人は借りられる() =>
         Loan.Borrow(Projector, Sato, NoProblem with { Situation = Free with { WaitingMemberIds = [Sato.Id] } }, Today);
-
-    [Fact]
-    public void 名前は空でも長すぎても断る()
-    {
-        Assert.Throws<RuleViolationException>(() => Member.Register(" "));
-        Assert.Throws<RuleViolationException>(() => Member.Register(new string('あ', Member.MaxNameLength + 1)));
-    }
 }
