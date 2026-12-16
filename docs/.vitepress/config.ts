@@ -16,6 +16,8 @@ export default defineConfig({
   lang: 'ja',
   title: '備品貸出',
   description: 'コードのコメントから生成したリファレンス',
+  // メニューを全ページに埋め込むと、ページ数の2乗で容量が増えるため、共通のファイルに出す
+  metaChunk: true,
   markdown: {
     config(md) {
       const fence = md.renderer.rules.fence!
@@ -30,14 +32,21 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: '読み物', items: sidebar('stories/index.json') },
+      { text: '操作', link: '/features/', activeMatch: '/features/' },
       { text: '全体の構造', link: '/architecture' },
-      { text: '業務ルール', link: '/csharp/Lending.Domain', activeMatch: '/csharp/' },
       { text: 'データベース', link: '/database' },
-      { text: 'HTTP API', link: '/api' },
-      { text: '画面のロジック', link: '/typescript/', activeMatch: '/typescript/' },
-      { text: '画面の部品', link: '/ui' },
+      {
+        text: 'リファレンス',
+        items: [
+          { text: '業務ルールと C#', link: '/csharp/Lending.Domain' },
+          { text: 'HTTP API', link: '/api' },
+          { text: '画面のコード', link: '/typescript/' },
+          { text: '画面の部品', link: '/ui' },
+        ],
+      },
     ],
     sidebar: {
+      '/features/': sidebar('features/sidebar.json'),
       '/csharp/': sidebar('csharp/sidebar.json'),
       '/typescript/': sidebar('typescript/typedoc-sidebar.json'),
     },

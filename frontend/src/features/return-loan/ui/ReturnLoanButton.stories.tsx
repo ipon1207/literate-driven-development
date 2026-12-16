@@ -1,0 +1,14 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { ReturnLoanButton } from './ReturnLoanButton.tsx'
+
+const meta = {
+  title: 'features/return-loan',
+  component: ReturnLoanButton,
+  args: { id: '1' },
+} satisfies Meta<typeof ReturnLoanButton>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** 操作を待っている。 */
+export const Ready: Story = {}

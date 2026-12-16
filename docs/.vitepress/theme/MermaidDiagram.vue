@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useData } from 'vitepress'
-import { onMounted, ref, useId, watch } from 'vue'
+import { nextTick, onMounted, ref, useId, watch } from 'vue'
 
 const props = defineProps<{ code: string }>()
 const { isDark } = useData()
@@ -23,7 +23,21 @@ async function draw() {
   svg.value = (await mermaid.render(id, decodeURIComponent(props.code))).svg
 }
 
-onMounted(draw)
+// 図の分だけ下がった見出しへ、読者がまだ動かしていなければ戻す
+async function drawKeepingPlace() {
+  const heading = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+  let moved = false
+  const stop = new AbortController()
+  for (const event of ['wheel', 'touchmove', 'keydown', 'mousedown']) {
+    addEventListener(event, () => (moved = true), { signal: stop.signal, passive: true })
+  }
+  await draw()
+  await nextTick()
+  stop.abort()
+  if (heading && !moved) heading.scrollIntoView()
+}
+
+onMounted(drawKeepingPlace)
 watch(isDark, draw)
 </script>
 

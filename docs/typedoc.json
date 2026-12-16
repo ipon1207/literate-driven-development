@@ -1,9 +1,12 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "name": "画面のロジック",
+  "name": "画面のコード",
   "entryPoints": [
-    "../frontend/src/lending/index.ts",
-    "../frontend/src/api/client.ts"
+    "../frontend/src/pages/**/index.ts",
+    "../frontend/src/widgets/**/index.ts",
+    "../frontend/src/features/**/index.ts",
+    "../frontend/src/entities/**/index.ts",
+    "../frontend/src/shared/*/index.ts"
   ],
   "tsconfig": "../frontend/tsconfig.json",
   "plugin": [
@@ -26,6 +29,7 @@
     "notExported": true
   },
   "requiredToBeDocumented": [
+    "Module",
     "Function",
     "Class",
     "Interface",
@@ -39,6 +43,12 @@
     "exampleTag": false
   },
   "sidebar": {
-    "collapsed": false
-  }
+    "collapsed": true
+  },
+  "intentionallyNotExported": [
+    "schema.gen.ts:components",
+    "schema.gen.ts:paths"
+  ],
+  "sortEntryPoints": false,
+  "indexFormat": "table"
 }

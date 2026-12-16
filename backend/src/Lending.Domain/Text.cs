@@ -8,9 +8,9 @@ internal static class Text
         var text = value.Trim();
         return text.Length switch
         {
-            0 => throw new LoanRuleException($"{label}を入力してください。"),
+            0 => throw new RuleViolationException($"{label}を入力してください。"),
             var length when length > maxLength =>
-                throw new LoanRuleException($"{label}は{maxLength}文字以内で入力してください。"),
+                throw new RuleViolationException($"{label}は{maxLength}文字以内で入力してください。"),
             _ => text,
         };
     }

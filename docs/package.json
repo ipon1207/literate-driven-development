@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "npm run clean && npm run csharp && npm run schema && npm run typescript && npm run storybook && node weave.ts",
-    "clean": "node -e \"for (const d of ['csharp', 'model', 'typescript', 'stories', 'public/storybook']) fs.rmSync('.generated/' + d, { recursive: true, force: true })\"",
+    "generate": "npm run clean && npm run csharp && npm run model && npm run typescript && npm run storybook && node weave/index.ts",
+    "clean": "node -e \"for (const d of ['csharp', 'model', 'typescript', 'stories', 'features', 'public/storybook']) fs.rmSync('.generated/' + d, { recursive: true, force: true })\"",
     "csharp": "dotnet tool restore && dotnet docfx metadata docfx.json",
-    "schema": "dotnet run schema.cs -- .generated/model/schema.json",
+    "model": "dotnet run model/schema.cs -- .generated/model/schema.json && dotnet run model/slices.cs -- ../backend/src .generated/model/slices.json",
     "typescript": "typedoc",
     "storybook": "storybook build -c ../frontend/.storybook -o .generated/public/storybook --disable-telemetry",
     "build": "vitepress build",

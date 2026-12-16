@@ -7,4 +7,4 @@ storybook-static/
 docs/.generated/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
-frontend/src/api/schema.gen.ts
+frontend/src/shared/api/schema.gen.ts

@@ -2,13 +2,13 @@ using System.Runtime.CompilerServices;
 
 namespace Lending.Infrastructure;
 
-/// <summary>貸出を PostgreSQL に保存する層。</summary>
+/// <summary>業務の記録を PostgreSQL に保存する層。</summary>
 /// <remarks>
 /// <para>
-/// 業務ルールの大半は <see cref="Lending.Domain.Loan"/> が守る。
-/// 同時に届いた操作の衝突のように、1件の貸出だけを見ても分からないことは、この層が DB の制約で守る。
+/// 1つの備品に対する操作は <see cref="EquipmentOperations"/> を通し、1件ずつ順番に処理する。
+/// 判断の材料を集めてから保存するまでの間に、ほかの操作で状況が変わるのを防ぐため。
 /// </para>
-/// <para>制約を業務の言葉に直す場所は <see cref="LendingStore"/> にまとめてある。</para>
+/// <para>テーブルの定義は、業務のまとまりごとの名前空間に分けてある。</para>
 /// </remarks>
 [CompilerGenerated]
 internal static class NamespaceDoc;
