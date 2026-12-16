@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises'
 import openapiTS, { astToString } from 'openapi-typescript'
 
 const source = new URL('../../docs/.generated/public/openapi/lending.json', import.meta.url)
-const output = new URL('../src/api/schema.gen.ts', import.meta.url)
+const output = new URL('../src/shared/api/schema.gen.ts', import.meta.url)
 
 const code = astToString(await openapiTS(source))
   .replaceAll('@description ', '')

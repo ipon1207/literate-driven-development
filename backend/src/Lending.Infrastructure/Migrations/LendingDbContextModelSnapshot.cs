@@ -22,11 +22,32 @@ namespace Lending.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Lending.Domain.Equipment", b =>
+            modelBuilder.Entity("Lending.Domain.Catalog.Category", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("categories", (string)null);
+                });
+
+            modelBuilder.Entity("Lending.Domain.Catalog.Equipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -36,10 +57,12 @@ namespace Lending.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.ToTable("equipment", (string)null);
                 });
 
-            modelBuilder.Entity("Lending.Domain.Loan", b =>
+            modelBuilder.Entity("Lending.Domain.Loans.Loan", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -48,12 +71,6 @@ namespace Lending.Infrastructure.Migrations
                     b.Property<DateOnly>("BorrowedOn")
                         .HasColumnType("date")
                         .HasColumnName("borrowed_on");
-
-                    b.Property<string>("Borrower")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("borrower");
 
                     b.Property<DateOnly>("DueOn")
                         .HasColumnType("date")
@@ -67,15 +84,13 @@ namespace Lending.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("extension_count");
 
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
                     b.Property<DateOnly?>("ReturnedOn")
                         .HasColumnType("date")
                         .HasColumnName("returned_on");
-
-                    b.Property<uint>("Version")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
@@ -84,19 +99,162 @@ namespace Lending.Infrastructure.Migrations
                         .HasDatabaseName("ux_loans_open_equipment")
                         .HasFilter("returned_on IS NULL");
 
+                    b.HasIndex("MemberId");
+
                     b.ToTable("loans", (string)null);
                 });
 
-            modelBuilder.Entity("Lending.Domain.Loan", b =>
+            modelBuilder.Entity("Lending.Domain.Maintenance.Repair", b =>
                 {
-                    b.HasOne("Lending.Domain.Equipment", "Equipment")
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("CompletedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("completed_on");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<DateOnly>("StartedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("started_on");
+
+                    b.Property<string>("Symptom")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("symptom");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EquipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_repairs_open_equipment")
+                        .HasFilter("completed_on IS NULL");
+
+                    b.ToTable("repairs", (string)null);
+                });
+
+            modelBuilder.Entity("Lending.Domain.Members.Member", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("members", (string)null);
+                });
+
+            modelBuilder.Entity("Lending.Domain.Reservations.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTimeOffset>("ReservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reserved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("EquipmentId", "MemberId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reservations_waiting_member")
+                        .HasFilter("status = 'Waiting'");
+
+                    b.ToTable("reservations", (string)null);
+                });
+
+            modelBuilder.Entity("Lending.Domain.Catalog.Equipment", b =>
+                {
+                    b.HasOne("Lending.Domain.Catalog.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasAnnotation("ErDiagram:Verb", "分類する");
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Lending.Domain.Loans.Loan", b =>
+                {
+                    b.HasOne("Lending.Domain.Catalog.Equipment", "Equipment")
                         .WithMany()
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasAnnotation("ErDiagram:Verb", "貸し出される");
 
+                    b.HasOne("Lending.Domain.Members.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasAnnotation("ErDiagram:Verb", "借りる");
+
                     b.Navigation("Equipment");
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("Lending.Domain.Maintenance.Repair", b =>
+                {
+                    b.HasOne("Lending.Domain.Catalog.Equipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasAnnotation("ErDiagram:Verb", "修理される");
+
+                    b.Navigation("Equipment");
+                });
+
+            modelBuilder.Entity("Lending.Domain.Reservations.Reservation", b =>
+                {
+                    b.HasOne("Lending.Domain.Catalog.Equipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasAnnotation("ErDiagram:Verb", "予約される");
+
+                    b.HasOne("Lending.Domain.Members.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasAnnotation("ErDiagram:Verb", "予約する");
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Member");
                 });
 #pragma warning restore 612, 618
         }

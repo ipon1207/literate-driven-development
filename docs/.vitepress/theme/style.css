@@ -9,3 +9,8 @@
   --vp-c-brand-1: #5fc9b5;
   --vp-c-brand-2: #3aa893;
 }
+
+/* 操作ごとの長いクラス名が切れない幅にする */
+:root {
+  --vp-sidebar-width: 304px;
+}

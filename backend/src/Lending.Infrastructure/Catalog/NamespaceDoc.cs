@@ -1,0 +1,10 @@
+using System.Runtime.CompilerServices;
+
+namespace Lending.Infrastructure.Catalog;
+
+/// <summary>備品と分類のテーブル。</summary>
+/// <remarks>
+/// 列の対応と、DB で守る制約を決める。
+/// </remarks>
+[CompilerGenerated]
+internal static class NamespaceDoc;

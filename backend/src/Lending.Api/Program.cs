@@ -9,14 +9,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<LendingDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Lending")));
-builder.Services.AddScoped<LendingStore>();
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<LoanRuleExceptionHandler>();
+builder.Services.AddExceptionHandler<RuleViolationHandler>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
     // null を許さない項目に null が来たら、不具合（500）ではなく入力の誤り（400）として返す
     options.SerializerOptions.RespectNullableAnnotations = true;
+    // 既定では "3" のような文字列の数字も受け付け、TypeScript の型が string | number になってしまう
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
@@ -36,7 +37,6 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 app.MapOpenApi();
 app.MapScalarApiReference();
-app.MapEquipment();
-app.MapLoans();
+app.MapFeatures();
 
 app.Run();
