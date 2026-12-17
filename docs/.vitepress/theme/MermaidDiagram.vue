@@ -51,6 +51,11 @@ watch(isDark, draw)
   text-align: center;
 }
 
+/* 本文用の行間が効くと、Mermaid が測った箱に文字が収まらない */
+.mermaid-diagram :deep(p) {
+  line-height: inherit;
+}
+
 /* 線がラベルの文字に透けないようにする */
 .mermaid-diagram :deep(.labelBkg),
 .mermaid-diagram :deep(.edgeLabel),
